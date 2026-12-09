@@ -8,6 +8,11 @@ import '../../core/theme/app_tokens.dart';
 import '../../services/auth_services.dart';
 import '../../shared/widgets/app_ui.dart';
 
+final _emailPattern = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$');
+
+/// Full email format check (name@domain.tld) for login, sign-up and password reset.
+bool isValidEmail(String value) => _emailPattern.hasMatch(value.trim());
+
 class AuthLandingScreen extends StatelessWidget {
   final VoidCallback onLogin;
   final VoidCallback onSignup;
@@ -228,8 +233,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     return 'Email is required.';
                   }
 
-                  if (!value.contains('@')) {
-                    return 'Enter a valid email.';
+                  if (!isValidEmail(value)) {
+                    return 'Enter a valid email, like name@example.com.';
                   }
 
                   return null;
@@ -481,8 +486,8 @@ class _CustomerSignupScreenState extends State<CustomerSignupScreen> {
               return 'Email is required.';
             }
 
-            if (!value.contains('@')) {
-              return 'Enter a valid email.';
+            if (!isValidEmail(value)) {
+              return 'Enter a valid email, like name@example.com.';
             }
 
             return null;
@@ -733,8 +738,8 @@ class _VendorSignupScreenState extends State<VendorSignupScreen> {
               return 'Email is required.';
             }
 
-            if (!value.contains('@')) {
-              return 'Enter a valid email.';
+            if (!isValidEmail(value)) {
+              return 'Enter a valid email, like name@example.com.';
             }
 
             return null;
@@ -1115,7 +1120,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Future<void> sendReset() async {
     final email = emailController.text.trim();
 
-    if (email.isEmpty || !email.contains('@')) {
+    if (!isValidEmail(email)) {
       setState(() {
         success = false;
         message = 'Enter a valid email address.';
