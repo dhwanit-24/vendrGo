@@ -4,6 +4,7 @@ import '../../core/theme/app_tokens.dart';
 import '../../services/media_service.dart';
 import '../../shared/widgets/feedback_widgets.dart';
 import '../../shared/widgets/network_image_with_fallback.dart';
+import '../../shared/widgets/page_header.dart';
 import '../../shared/widgets/status_badge.dart';
 import 'admin_data.dart';
 import 'admin_detail_screens.dart';
@@ -36,10 +37,14 @@ class AdminApprovalsTab extends StatefulWidget {
   final AdminSnapshot snapshot;
   final Future<void> Function() onRefresh;
 
+  /// Back arrow in the header: go to the Dashboard tab.
+  final VoidCallback? onBack;
+
   const AdminApprovalsTab({
     super.key,
     required this.snapshot,
     required this.onRefresh,
+    this.onBack,
   });
 
   @override
@@ -72,7 +77,7 @@ class _AdminApprovalsTabState extends State<AdminApprovalsTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Approvals', style: VendrgoText.title),
+              PageHeader(title: 'Approvals', onBack: widget.onBack),
               const SizedBox(height: 4),
               const Text(
                 'Review vendor stalls before customers can see them.',

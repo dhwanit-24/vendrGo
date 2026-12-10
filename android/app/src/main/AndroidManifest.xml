@@ -8,12 +8,11 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
 
     <application
-        android:label="vendr_go"
-        android:name="${applicationName}"
+        android:label="VendrGo"
         android:icon="@mipmap/vendrgo_logo">
 
         <activity
-            android:name=".MainActivity"
+            android:name="vendr.go.vendr_go.MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:taskAffinity=""

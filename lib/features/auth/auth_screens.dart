@@ -7,6 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../services/auth_services.dart';
 import '../../shared/widgets/app_ui.dart';
+import '../../shared/widgets/opening_hours_picker.dart';
 
 final _emailPattern = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$');
 
@@ -48,7 +49,7 @@ class AuthLandingScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     const Text(
-                      'Vendrgo connects local food stalls with nearby '
+                      'VendrGo connects local food stalls with nearby '
                       'customers in real time.',
                       style: TextStyle(
                         fontSize: 16,
@@ -211,7 +212,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 8),
 
               const Text(
-                'Sign in to continue to Vendrgo.',
+                'Sign in to continue to VendrGo.',
                 style: VendrgoText.bodySecondary,
               ),
 
@@ -337,7 +338,7 @@ class SignupRoleScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'How will you\nuse Vendrgo?',
+                'How will you\nuse VendrGo?',
                 style: TextStyle(
                   fontSize: 34,
                   height: 1.1,
@@ -458,7 +459,7 @@ class _CustomerSignupScreenState extends State<CustomerSignupScreen> {
   Widget build(BuildContext context) {
     return _SignupFormScaffold(
       title: 'Customer signup',
-      subtitle: 'Create your Vendrgo customer account.',
+      subtitle: 'Create your VendrGo customer account.',
       onBack: widget.onBack,
       formKey: formKey,
       errorMessage: errorMessage,
@@ -625,33 +626,14 @@ class _VendorSignupScreenState extends State<VendorSignupScreen> {
   }
 
   Future<void> _selectOpeningHours() async {
-    final openingTime = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.now(),
-      helpText: 'Select opening time',
+    final hours = await showOpeningHoursPicker(
+      context,
+      initial: openingHoursController.text,
     );
 
-    if (openingTime == null || !mounted) {
-      return;
-    }
+    if (hours == null || !mounted) return;
 
-    final closingTime = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(
-        hour: (openingTime.hour + 8) % 24,
-        minute: openingTime.minute,
-      ),
-      helpText: 'Select closing time',
-    );
-
-    if (closingTime == null || !mounted) {
-      return;
-    }
-
-    setState(() {
-      openingHoursController.text =
-          '${openingTime.format(context)} – ${closingTime.format(context)}';
-    });
+    setState(() => openingHoursController.text = hours);
   }
 
   Future<void> submit() async {
@@ -1037,7 +1019,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                 color: VendrgoColors.peach,
                 child: const Text(
                   'Open the email and tap the verification link. '
-                  'Vendrgo will continue once your account is verified.',
+                  'VendrGo will continue once your account is verified.',
                   style: TextStyle(height: 1.45),
                 ),
               ),
@@ -1080,7 +1062,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
               if (verified)
                 const Center(
                   child: Text(
-                    'Email verified. Opening Vendrgo…',
+                    'Email verified. Opening VendrGo…',
                     style: TextStyle(
                       color: VendrgoColors.success,
                       fontWeight: FontWeight.w700,

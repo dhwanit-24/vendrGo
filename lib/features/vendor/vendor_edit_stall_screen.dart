@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/media_service.dart';
 import '../../shared/widgets/form_widgets.dart';
+import '../../shared/widgets/opening_hours_picker.dart';
 
 class VendorEditStallScreen extends StatefulWidget {
   const VendorEditStallScreen({super.key});
@@ -185,33 +186,14 @@ class _VendorEditStallScreenState extends State<VendorEditStallScreen> {
   }
 
   Future<void> _selectOpeningHours() async {
-    final openingTime = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.now(),
-      helpText: 'Select opening time',
+    final hours = await showOpeningHoursPicker(
+      context,
+      initial: _hoursController.text,
     );
 
-    if (openingTime == null || !mounted) {
-      return;
-    }
+    if (hours == null || !mounted) return;
 
-    final closingTime = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(
-        hour: (openingTime.hour + 8) % 24,
-        minute: openingTime.minute,
-      ),
-      helpText: 'Select closing time',
-    );
-
-    if (closingTime == null || !mounted) {
-      return;
-    }
-
-    setState(() {
-      _hoursController.text =
-          '${openingTime.format(context)} – ${closingTime.format(context)}';
-    });
+    setState(() => _hoursController.text = hours);
   }
 
   Future<void> _saveChanges() async {

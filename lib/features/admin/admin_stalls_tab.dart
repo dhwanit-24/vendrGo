@@ -6,6 +6,7 @@ import '../../core/theme/app_tokens.dart';
 import '../../shared/widgets/dialogs.dart';
 import '../../shared/widgets/feedback_widgets.dart';
 import '../../shared/widgets/network_image_with_fallback.dart';
+import '../../shared/widgets/page_header.dart';
 import '../../shared/widgets/status_badge.dart';
 import 'admin_data.dart';
 import 'admin_detail_screens.dart';
@@ -201,11 +202,15 @@ class AdminStallsTab extends StatefulWidget {
   final AdminRepository repository;
   final Future<void> Function() onRefresh;
 
+  /// Back arrow in the header: go to the Dashboard tab.
+  final VoidCallback? onBack;
+
   const AdminStallsTab({
     super.key,
     required this.snapshot,
     required this.repository,
     required this.onRefresh,
+    this.onBack,
   });
 
   @override
@@ -283,7 +288,7 @@ class _AdminStallsTabState extends State<AdminStallsTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Stalls', style: VendrgoText.title),
+              PageHeader(title: 'Stalls', onBack: widget.onBack),
               const SizedBox(height: 12),
               TextField(
                 controller: searchController,

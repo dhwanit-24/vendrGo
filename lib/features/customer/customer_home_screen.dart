@@ -11,8 +11,10 @@ import '../../services/media_service.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../services/auth_services.dart';
 import '../../shared/widgets/dialogs.dart';
+import '../../shared/widgets/exit_guard.dart';
 import '../../shared/widgets/feedback_widgets.dart';
 import '../../shared/widgets/network_image_with_fallback.dart';
+import '../../shared/widgets/page_header.dart';
 import '../../shared/widgets/stall_card.dart';
 import '../../shared/widgets/status_badge.dart';
 
@@ -401,8 +403,34 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     });
   }
 
+  void _goToExplore() => setState(() => selectedTab = 0);
+
+  /// Phone back: other tab -> Explore, map -> list, else ask before exiting.
+  bool _handleBack() {
+    if (selectedTab != 0) {
+      _goToExplore();
+      return true;
+    }
+
+    if (showMap) {
+      setState(() => showMap = false);
+      return true;
+    }
+
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
+    return ExitGuard(
+      onBack: _handleBack,
+      title: 'Leaving too soon?',
+      message: 'Found your favourite vendor?',
+      child: _buildTabs(context),
+    );
+  }
+
+  Widget _buildTabs(BuildContext context) {
     return Scaffold(
       body: SafeArea(
         child: IndexedStack(
@@ -831,7 +859,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
             children: [
-              const Text('Your favorites', style: VendrgoText.display),
+              PageHeader(
+                title: 'Your favorites',
+                style: VendrgoText.display,
+                onBack: _goToExplore,
+              ),
               const SizedBox(height: 4),
               const Text(
                 'Stalls you saved for later.',
@@ -901,8 +933,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     final phone = metadata['phone'] as String? ?? 'Not provided';
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
       children: [
+        PageHeader(
+          title: 'Your profile',
+          style: VendrgoText.display,
+          onBack: _goToExplore,
+        ),
+        const SizedBox(height: 20),
         Row(
           children: [
             CircleAvatar(

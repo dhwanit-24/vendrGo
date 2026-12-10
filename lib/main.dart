@@ -11,8 +11,10 @@ import 'features/admin/admin_home_screen.dart';
 import 'features/auth/auth_screens.dart';
 import 'features/customer/customer_home_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
+import 'features/splash/splash_screen.dart';
 import 'features/vendor/vendor_home_screen.dart';
 import 'features/vendor/vendor_setup_screen.dart';
+import 'shared/widgets/exit_guard.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -104,14 +106,26 @@ class _VendrgoAppState extends State<VendrgoApp> {
   bool initialized = false;
   bool showOnboarding = false;
 
+  /// Completes when the splash intro has played to the end.
+  Completer<void> _intro = Completer<void>();
+
   @override
   void initState() {
     super.initState();
     _initialize();
   }
 
+  void _finishIntro() {
+    if (!_intro.isCompleted) _intro.complete();
+  }
+
   Future<void> _initialize() async {
-    final splashDelay = Future<void>.delayed(const Duration(milliseconds: 900));
+    // Wait for the intro to really finish: it pauses on slow frames, so a fixed
+    // timer would cut it short. The timeout only guards against a stuck splash.
+    final splashDone = _intro.future.timeout(
+      const Duration(seconds: 6),
+      onTimeout: () {},
+    );
 
     debugPrint('VENDRGO: Flutter started.');
 
@@ -126,7 +140,7 @@ class _VendrgoAppState extends State<VendrgoApp> {
             authFlowType: AuthFlowType.pkce,
           ),
         ).timeout(const Duration(seconds: 10)),
-        splashDelay,
+        splashDone,
       ]);
 
       debugPrint('VENDRGO: Supabase initialized successfully.');
@@ -141,7 +155,7 @@ class _VendrgoAppState extends State<VendrgoApp> {
       startupError = error;
     }
 
-    await splashDelay;
+    await splashDone;
 
     if (mounted) {
       setState(() {
@@ -154,6 +168,7 @@ class _VendrgoAppState extends State<VendrgoApp> {
     setState(() {
       initialized = false;
       startupError = null;
+      _intro = Completer<void>();
     });
 
     _initialize();
@@ -162,78 +177,22 @@ class _VendrgoAppState extends State<VendrgoApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Vendrgo',
+      title: 'VendrGo',
       debugShowCheckedModeBanner: false,
       theme: VendrgoTheme.light(),
-      home: !initialized
-          ? const SplashScreen()
-          : startupError != null
-          ? StartupErrorScreen(error: startupError.toString(), onRetry: _retry)
-          : showOnboarding
-          ? OnboardingScreen(
-              onDone: () => setState(() => showOnboarding = false),
-            )
-          : const AuthRouter(),
-    );
-  }
-}
-
-class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
-
-  @override
-  State<SplashScreen> createState() => _SplashScreenState();
-}
-
-class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 700),
-  )..forward();
-
-  late final Animation<double> _fade = CurvedAnimation(
-    parent: _controller,
-    curve: Curves.easeOut,
-  );
-
-  late final Animation<double> _scale = Tween<double>(
-    begin: 0.92,
-    end: 1,
-  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutBack));
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: VendrgoColors.splash,
-      body: Center(
-        child: FadeTransition(
-          opacity: _fade,
-          child: ScaleTransition(
-            scale: _scale,
-            child: const Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Image(
-                  image: AssetImage('assets/vendrgo_logo.png'),
-                  width: 280,
-                  semanticLabel: 'VendrGo',
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'Find what’s open near you',
-                  style: VendrgoText.bodySecondary,
-                ),
-              ],
-            ),
-          ),
-        ),
+      home: SplashDissolve(
+        child: !initialized
+            ? SplashScreen(onFinished: _finishIntro)
+            : startupError != null
+            ? StartupErrorScreen(
+                error: startupError.toString(),
+                onRetry: _retry,
+              )
+            : showOnboarding
+            ? OnboardingScreen(
+                onDone: () => setState(() => showOnboarding = false),
+              )
+            : const AuthRouter(),
       ),
     );
   }
@@ -503,29 +462,39 @@ class _AuthRouterState extends State<AuthRouter> {
 
   Widget _buildRoot() {
     if (loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const SplashScreen.waiting();
     }
 
     if (passwordRecovery) {
-      return ResetPasswordScreen(
-        onFinished: () {
-          if (!mounted) return;
+      void finishRecovery() {
+        if (!mounted) return;
 
-          setState(() {
-            passwordRecovery = false;
-            profile = null;
-            stall = null;
-          });
+        setState(() {
+          passwordRecovery = false;
+          profile = null;
+          stall = null;
+        });
+      }
+
+      // Back here works like the screen's own back arrow.
+      return ExitGuard(
+        onBack: () {
+          finishRecovery();
+          return true;
         },
+        child: ResetPasswordScreen(onFinished: finishRecovery),
       );
     }
 
+    // Home screens (nothing behind them) ask before back closes the app.
     if (profile == null) {
-      return AuthLandingScreen(onLogin: _openLogin, onSignup: _openSignup);
+      return ExitGuard(
+        child: AuthLandingScreen(onLogin: _openLogin, onSignup: _openSignup),
+      );
     }
 
     if (profile!['is_active'] != true) {
-      return const _DisabledAccountScreen();
+      return const ExitGuard(child: _DisabledAccountScreen());
     }
 
     final role = profile!['role'] as String? ?? 'customer';
@@ -536,22 +505,26 @@ class _AuthRouterState extends State<AuthRouter> {
 
       case 'vendor':
         if (stall == null) {
-          return const VendorSetupScreen();
+          return VendorSetupScreen(onSubmitted: _refreshRole);
         }
 
-        return VendorHomeScreen();
+        return const VendorHomeScreen();
 
       case 'admin':
         return const AdminHomeScreen();
 
       default:
-        return const _UnknownRoleScreen();
+        return const ExitGuard(child: _UnknownRoleScreen());
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return _buildRoot();
+    // Keyed on [loading]: only the hand-off from the splash dissolves,
+    // later changes (login, logout) switch instantly as before.
+    return SplashDissolve(
+      child: KeyedSubtree(key: ValueKey(loading), child: _buildRoot()),
+    );
   }
 }
 
@@ -590,7 +563,7 @@ class StartupErrorScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
                   const Text(
-                    'Vendrgo could not start',
+                    'VendrGo could not start',
                     style: VendrgoText.title,
                     textAlign: TextAlign.center,
                   ),

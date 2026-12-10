@@ -8,12 +8,17 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/media_service.dart';
 import '../../core/theme/app_tokens.dart';
+import '../../shared/widgets/confirmation_dialog.dart';
+import '../../shared/widgets/exit_guard.dart';
 import '../../shared/widgets/feedback_widgets.dart';
 import '../../shared/widgets/form_widgets.dart';
-import 'vendor_home_screen.dart';
+import '../../shared/widgets/opening_hours_picker.dart';
 
 class VendorSetupScreen extends StatefulWidget {
-  const VendorSetupScreen({super.key});
+  /// Called after the stall is saved, so the app router can show the dashboard.
+  final Future<void> Function() onSubmitted;
+
+  const VendorSetupScreen({super.key, required this.onSubmitted});
 
   @override
   State<VendorSetupScreen> createState() => _VendorSetupScreenState();
@@ -77,33 +82,14 @@ class _VendorSetupScreenState extends State<VendorSetupScreen> {
   }
 
   Future<void> _selectOpeningHours() async {
-    final openingTime = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.now(),
-      helpText: 'Select opening time',
+    final hours = await showOpeningHoursPicker(
+      context,
+      initial: openingHoursController.text,
     );
 
-    if (openingTime == null || !mounted) {
-      return;
-    }
+    if (hours == null || !mounted) return;
 
-    final closingTime = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(
-        hour: (openingTime.hour + 8) % 24,
-        minute: openingTime.minute,
-      ),
-      helpText: 'Select closing time',
-    );
-
-    if (closingTime == null || !mounted) {
-      return;
-    }
-
-    setState(() {
-      openingHoursController.text =
-          '${openingTime.format(context)} – ${closingTime.format(context)}';
-    });
+    setState(() => openingHoursController.text = hours);
   }
 
   Future<void> _pickImage({required bool stall}) async {
@@ -283,19 +269,10 @@ class _VendorSetupScreenState extends State<VendorSetupScreen> {
 
       if (!mounted) return;
 
-      /*
-       * Important:
-       * VendorSetupScreen can currently be rendered directly
-       * by AuthRouter. Creating the stall does not automatically
-       * force AuthRouter to re-query it.
-       *
-       * Therefore we explicitly move into the vendor dashboard.
-       * The next app launch/session resolution will still find
-       * the stall normally.
-       */
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const VendorHomeScreen()),
-      );
+      // The router re-reads the stall and shows the dashboard itself. Replacing
+      // the route here instead would remove the router, and Log out would
+      // then leave the vendor stuck on the dashboard.
+      await widget.onSubmitted();
     } catch (error) {
       if (!mounted) return;
 
@@ -323,14 +300,38 @@ class _VendorSetupScreenState extends State<VendorSetupScreen> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
+    return ExitGuard(child: _buildForm(context));
+  }
+
+  Future<void> _confirmLogout() async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (_) => const ConfirmationDialog(
+        title: 'Log out?',
+        content: 'Your stall details are not saved yet. '
+            'Log in again later to finish the setup.',
+        confirmText: 'Log out',
+        cancelText: 'Cancel',
+      ),
+    );
+
+    if (shouldLogout == true) {
+      await client.auth.signOut();
+    }
+  }
+
+  Widget _buildForm(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        leading: BackButton(
-          onPressed: () async {
-            await client.auth.signOut();
-          },
-        ),
+        automaticallyImplyLeading: false,
         title: const Text('Finish stall setup'),
+        actions: [
+          IconButton(
+            tooltip: 'Log out',
+            onPressed: _confirmLogout,
+            icon: const Icon(Icons.logout),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Form(

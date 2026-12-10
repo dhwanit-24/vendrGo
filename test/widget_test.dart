@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vendr_go/core/theme/app_theme.dart';
 import 'package:vendr_go/features/onboarding/onboarding_screen.dart';
+import 'package:vendr_go/features/splash/splash_screen.dart';
 import 'package:vendr_go/main.dart';
 import 'package:vendr_go/shared/widgets/app_ui.dart';
 import 'package:vendr_go/shared/widgets/feedback_widgets.dart';

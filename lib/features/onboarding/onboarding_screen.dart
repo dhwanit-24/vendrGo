@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_tokens.dart';
+import '../../shared/widgets/exit_guard.dart';
 
 /// First-run intro shown once to signed-out users.
 class OnboardingScreen extends StatefulWidget {
@@ -87,8 +88,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
+  /// Back goes to the previous page; on the first page it asks before exiting.
+  bool _previousPage() {
+    if (page == 0) return false;
+
+    controller.previousPage(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
+    return ExitGuard(onBack: _previousPage, child: _buildPages(context));
+  }
+
+  Widget _buildPages(BuildContext context) {
     final isLast = page == _pages.length - 1;
 
     return Scaffold(

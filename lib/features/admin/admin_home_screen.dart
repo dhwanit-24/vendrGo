@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../shared/widgets/exit_guard.dart';
 import '../../shared/widgets/feedback_widgets.dart';
 import 'admin_approvals_tab.dart';
 import 'admin_dashboard_tab.dart';
@@ -52,6 +53,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     }
   }
 
+  void _goToDashboard() => setState(() => selectedTab = 0);
+
   Widget _body(AdminSnapshot data) {
     return IndexedStack(
       index: selectedTab,
@@ -62,12 +65,22 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           onRefresh: _load,
           onGoToTab: (index) => setState(() => selectedTab = index),
         ),
-        AdminApprovalsTab(snapshot: data, onRefresh: _load),
-        AdminUsersTab(snapshot: data, repository: repository, onRefresh: _load),
+        AdminApprovalsTab(
+          snapshot: data,
+          onRefresh: _load,
+          onBack: _goToDashboard,
+        ),
+        AdminUsersTab(
+          snapshot: data,
+          repository: repository,
+          onRefresh: _load,
+          onBack: _goToDashboard,
+        ),
         AdminStallsTab(
           snapshot: data,
           repository: repository,
           onRefresh: _load,
+          onBack: _goToDashboard,
         ),
       ],
     );
@@ -75,6 +88,18 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Phone back: other tab -> Dashboard, Dashboard -> ask before exiting.
+    return ExitGuard(
+      onBack: () {
+        if (selectedTab == 0) return false;
+        _goToDashboard();
+        return true;
+      },
+      child: _buildTabs(context),
+    );
+  }
+
+  Widget _buildTabs(BuildContext context) {
     final data = snapshot;
 
     return Scaffold(

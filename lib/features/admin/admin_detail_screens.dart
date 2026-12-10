@@ -8,6 +8,7 @@ import '../../shared/widgets/app_ui.dart';
 import '../../shared/widgets/dialogs.dart';
 import '../../shared/widgets/text_input_dialog.dart';
 import '../../shared/widgets/network_image_with_fallback.dart';
+import '../../shared/widgets/opening_hours_picker.dart';
 
 class AdminVendorReviewScreen extends StatefulWidget {
   final Map<String, dynamic> stall;
@@ -324,6 +325,17 @@ class _AdminStallEditScreenState extends State<AdminStallEditScreen> {
     super.dispose();
   }
 
+  Future<void> _pickHours() async {
+    final hours = await showOpeningHoursPicker(
+      context,
+      initial: hoursController.text,
+    );
+
+    if (hours == null || !mounted) return;
+
+    setState(() => hoursController.text = hours);
+  }
+
   Future<void> _save() async {
     if (!formKey.currentState!.validate()) {
       return;
@@ -366,7 +378,7 @@ class _AdminStallEditScreenState extends State<AdminStallEditScreen> {
             'name': nameController.text.trim(),
             'description': descriptionController.text.trim(),
             'address': addressController.text.trim(),
-            if (categoryId != null) 'category_id': categoryId,
+            'category_id': ?categoryId,
             'opening_hours': {'all': hoursController.text.trim()},
             'approval_status': approvalStatus,
             'is_open': shouldBeOpen,
@@ -421,23 +433,22 @@ class _AdminStallEditScreenState extends State<AdminStallEditScreen> {
                 maxLines: 2,
               ),
               const SizedBox(height: 14),
-              _AdminField(controller: hoursController, label: 'Opening hours'),
-              const SizedBox(height: 18),
-              DropdownButtonFormField<String>(
+              TextFormField(
+                controller: hoursController,
+                readOnly: true,
+                onTap: _pickHours,
+                validator: (value) => (value == null || value.trim().isEmpty)
+                    ? 'Opening hours are required.'
+                    : null,
+                decoration: const InputDecoration(
+                  labelText: 'Opening hours',
+                  suffixIcon: Icon(Icons.schedule_rounded),
+                ),
+              ),
+              const SizedBox(height: 22),
+              _StatusPicker(
                 value: approvalStatus,
-                decoration: const InputDecoration(labelText: 'Approval status'),
-                items: const [
-                  DropdownMenuItem(value: 'pending', child: Text('Pending')),
-                  DropdownMenuItem(value: 'approved', child: Text('Approved')),
-                  DropdownMenuItem(value: 'rejected', child: Text('Rejected')),
-                  DropdownMenuItem(
-                    value: 'suspended',
-                    child: Text('Suspended'),
-                  ),
-                ],
                 onChanged: (value) {
-                  if (value == null) return;
-
                   setState(() {
                     approvalStatus = value;
 
@@ -449,7 +460,14 @@ class _AdminStallEditScreenState extends State<AdminStallEditScreen> {
               ),
               const SizedBox(height: 12),
               SwitchListTile(
-                title: const Text('Stall is open'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Stall is open', style: VendrgoText.label),
+                subtitle: approvalStatus == 'approved'
+                    ? null
+                    : const Text(
+                        'Only approved stalls can be open.',
+                        style: VendrgoText.caption,
+                      ),
                 value: isOpen,
                 onChanged: approvalStatus == 'approved'
                     ? (value) {
@@ -527,6 +545,132 @@ class _AdminImage extends StatelessWidget {
           width: double.infinity,
           borderRadius: VendrgoRadius.lgAll,
         ),
+      ],
+    );
+  }
+}
+
+/// Approval status as four tappable tiles in the badge colours, with a line
+/// explaining what the chosen status means for customers.
+class _StatusPicker extends StatelessWidget {
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  const _StatusPicker({required this.value, required this.onChanged});
+
+  static const _options = [
+    (
+      'approved',
+      'Approved',
+      Icons.check_circle_rounded,
+      VendrgoColors.success,
+      VendrgoColors.successSoft,
+      'Visible to customers.',
+    ),
+    (
+      'pending',
+      'Pending',
+      Icons.schedule_rounded,
+      VendrgoColors.warning,
+      VendrgoColors.warningSoft,
+      'Waiting for review. Hidden from customers.',
+    ),
+    (
+      'rejected',
+      'Rejected',
+      Icons.cancel_rounded,
+      VendrgoColors.error,
+      VendrgoColors.errorSoft,
+      'Hidden from customers. The vendor sees it was rejected.',
+    ),
+    (
+      'suspended',
+      'Suspended',
+      Icons.block_rounded,
+      VendrgoColors.error,
+      VendrgoColors.errorSoft,
+      'Hidden and closed. The vendor cannot open it.',
+    ),
+  ];
+
+  Widget _tile((String, String, IconData, Color, Color, String) option) {
+    final (key, label, icon, color, soft, _) = option;
+    final selected = key == value;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => onChanged(key),
+          borderRadius: VendrgoRadius.mdAll,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            height: 48,
+            padding: const EdgeInsets.symmetric(horizontal: VendrgoSpacing.md),
+            decoration: BoxDecoration(
+              color: selected ? soft : VendrgoColors.surface,
+              borderRadius: VendrgoRadius.mdAll,
+              border: Border.all(
+                color: selected ? color : VendrgoColors.border,
+                width: selected ? 1.5 : 1,
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  icon,
+                  size: 18,
+                  color: selected ? color : VendrgoColors.textTertiary,
+                ),
+                const SizedBox(width: VendrgoSpacing.sm),
+                Expanded(
+                  child: Text(
+                    label,
+                    overflow: TextOverflow.ellipsis,
+                    style: VendrgoText.label.copyWith(
+                      color: selected ? color : VendrgoColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hint = _options.firstWhere(
+      (option) => option.$1 == value,
+      orElse: () => _options[1],
+    ).$6;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Approval status', style: VendrgoText.label),
+        const SizedBox(height: VendrgoSpacing.sm),
+        Row(
+          children: [
+            Expanded(child: _tile(_options[0])),
+            const SizedBox(width: VendrgoSpacing.sm),
+            Expanded(child: _tile(_options[1])),
+          ],
+        ),
+        const SizedBox(height: VendrgoSpacing.sm),
+        Row(
+          children: [
+            Expanded(child: _tile(_options[2])),
+            const SizedBox(width: VendrgoSpacing.sm),
+            Expanded(child: _tile(_options[3])),
+          ],
+        ),
+        const SizedBox(height: VendrgoSpacing.sm),
+        Text(hint, style: VendrgoText.caption),
       ],
     );
   }

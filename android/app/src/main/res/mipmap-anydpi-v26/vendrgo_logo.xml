@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 8+ launcher icon: the phone crops it to its own shape (circle, squircle...). -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/vendrgo_logo_background"/>
+    <foreground android:drawable="@mipmap/vendrgo_logo_foreground"/>
+    <!-- Android 13+ "themed icons": a one-colour version the phone tints to match. -->
+    <monochrome android:drawable="@mipmap/vendrgo_logo_monochrome"/>
+</adaptive-icon>

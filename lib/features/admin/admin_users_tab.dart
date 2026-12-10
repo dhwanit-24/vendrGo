@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../shared/widgets/dialogs.dart';
 import '../../shared/widgets/feedback_widgets.dart';
+import '../../shared/widgets/page_header.dart';
 import '../../shared/widgets/status_badge.dart';
 import 'admin_data.dart';
 import 'admin_widgets.dart';
@@ -14,11 +15,15 @@ class AdminUsersTab extends StatefulWidget {
   final AdminRepository repository;
   final Future<void> Function() onRefresh;
 
+  /// Back arrow in the header: go to the Dashboard tab.
+  final VoidCallback? onBack;
+
   const AdminUsersTab({
     super.key,
     required this.snapshot,
     required this.repository,
     required this.onRefresh,
+    this.onBack,
   });
 
   @override
@@ -279,7 +284,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Users', style: VendrgoText.title),
+              PageHeader(title: 'Users', onBack: widget.onBack),
               const SizedBox(height: 12),
               TextField(
                 controller: searchController,

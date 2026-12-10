@@ -7,6 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../services/media_service.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../shared/widgets/confirmation_dialog.dart';
+import '../../shared/widgets/exit_guard.dart';
 import '../../shared/widgets/feedback_widgets.dart';
 import '../../shared/widgets/network_image_with_fallback.dart';
 import '../../shared/widgets/status_badge.dart';
@@ -305,6 +306,14 @@ class _VendorHomeScreenState extends State<VendorHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ExitGuard(
+      // Closing the app does not close the stall, so say so.
+      message: 'Your stall stays open or closed, just as you left it.',
+      child: _buildDashboard(context),
+    );
+  }
+
+  Widget _buildDashboard(BuildContext context) {
     return Scaffold(
       backgroundColor: VendrgoColors.background,
       appBar: AppBar(
